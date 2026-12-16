@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: asset-loan-api
+  config:
+    # Membaca file .env (format KEY=VALUE) dari folder backend atau root repo,
+    # sehingga konfigurasi yang sama dipakai untuk run manual maupun Docker.
+    # Environment variable asli tetap memiliki prioritas lebih tinggi.
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    # DB_URL_PARAMS opsional, misal: ?allowPublicKeyRetrieval=true&useSSL=false (hanya untuk MySQL lokal tanpa SSL)
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:asset_loan}${DB_URL_PARAMS:}
+    username: ${DB_USERNAME:asset_loan}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    # Skema dikelola sepenuhnya oleh Flyway (src/main/resources/db/migration)
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      # Tolak field yang tidak dikenal (mencegah mass assignment / payload aneh)
+      fail-on-unknown-properties: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  # Ambil IP klien asli dari reverse proxy (nginx) yang berada di jaringan internal
+  forward-headers-strategy: native
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+app:
+  timezone: ${APP_TIMEZONE:Asia/Jakarta}
+  security:
+    jwt:
+      # Minimal 32 byte. Generate: openssl rand -base64 48
+      secret: ${JWT_SECRET:}
+      issuer: asset-loan-api
+      ttl: ${JWT_TTL:60m}
+    cookie:
+      name: ACCESS_TOKEN
+      # true = cookie hanya dikirim lewat HTTPS (localhost di Chrome/Firefox tetap diizinkan)
+      secure: ${COOKIE_SECURE:true}
+    login:
+      max-attempts: 5
+      lock-duration: 15m
+  seed:
+    # Dipakai hanya saat tabel users masih kosong. Jika kosong, password acak dibuat & dicetak sekali di log.
+    admin-password: ${SEED_ADMIN_PASSWORD:}
+    user-password: ${SEED_USER_PASSWORD:}
+
+logging:
+  level:
+    root: INFO
+    com.assetloan: INFO
